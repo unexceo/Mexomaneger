@@ -113,7 +113,7 @@ public class ArchiveActivity extends Activity {
 
     private String kind() {
         String n = file.getName().toLowerCase(Locale.US);
-        if (n.endsWith(".zip") || n.endsWith(".jar") || n.endsWith(".cbz")) return "zip";
+        if (n.endsWith(".zip") || n.endsWith(".jar") || n.endsWith(".cbz") || n.endsWith(".apk")) return "zip";
         if (n.endsWith(".7z")) return "7z";
         if (n.endsWith(".rar")) return "rar";
         if (n.endsWith(".tar")) return "tar";
@@ -211,26 +211,43 @@ public class ArchiveActivity extends Activity {
     }
 
     private void extractAll() {
+        String[] opts = {"📂 Archive wale folder me hi", "🗂 App ke cache me"};
         new AlertDialog.Builder(this)
-            .setTitle("Sab extract karein?")
-            .setMessage(entries.size() + " entries app ke cache folder me niklegi. Badi archive me time lagega.")
-            .setNegativeButton("Nahi", null)
-            .setPositiveButton("Extract", (d, w) -> {
+            .setTitle("Sab kahan extract karein?")
+            .setItems(opts, (d, w) -> {
+                final File targetDir = (w == 0)
+                    ? new File(file.getParentFile(), file.getName().replaceAll("\\.[^.]+$", "") + "_extracted")
+                    : extractDir();
                 Toast.makeText(this, "Extract shuru...", Toast.LENGTH_SHORT).show();
                 new Thread(() -> {
                     int ok = 0;
                     for (Entry e : entries) {
                         if (e.dir) continue;
-                        try { if (doExtract(e.name) != null) ok++; } catch (Exception ignored) {}
+                        try { if (doExtractTo(e.name, targetDir) != null) ok++; } catch (Exception ignored) {}
                     }
                     final int done = ok;
                     runOnUiThread(() -> {
                         Toast.makeText(this, done + " files nikal gayi", Toast.LENGTH_LONG).show();
-                        // Extracted folder ko browser me kholo
-                        IntentLike.openFolder(this, extractDir());
+                        IntentLike.openFolder(this, targetDir);
                     });
                 }).start();
             }).show();
+    }
+
+    private File doExtractTo(String wanted, File targetDir) throws Exception {
+        // doExtract cache me nikalta hai - wahi code target ke liye dobara chalana
+        // asaan raasta: pehle purana tareeka, agar target cache se alag hai to wahan copy
+        File cached = doExtract(wanted);
+        if (cached == null) return null;
+        if (cached.getParentFile() != null && targetDir.getAbsolutePath().equals(extractDir().getAbsolutePath())) return cached;
+        File out = FileUtil.safeChild(targetDir, wanted);
+        if (out.getParentFile() != null) out.getParentFile().mkdirs();
+        try (java.io.InputStream is = new java.io.FileInputStream(cached);
+             java.io.OutputStream os = new FileOutputStream(out)) {
+            byte[] buf = new byte[64 * 1024]; int n;
+            while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
+        }
+        return out;
     }
 
     /** Ek entry ko cache folder me nikalo, File return karo. */

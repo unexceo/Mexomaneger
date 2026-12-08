@@ -70,6 +70,26 @@ public class TextActivity extends Activity {
         more.setOnClickListener(v -> loadMore());
         root.addView(more);
 
+        if (FileUtil.isText(e)) {
+            Button editBtn = new Button(this);
+            editBtn.setText("✏ Edit karo (Editor)");
+            editBtn.setOnClickListener(v -> {
+                android.content.Intent i = new android.content.Intent(this, EditorActivity.class);
+                i.putExtra("path", file.getAbsolutePath());
+                startActivity(i);
+            });
+            root.addView(editBtn);
+        }
+
+        Button hexBtn = new Button(this);
+        hexBtn.setText("🔢 Hex me dekho");
+        hexBtn.setOnClickListener(v -> {
+            android.content.Intent i = new android.content.Intent(this, HexActivity.class);
+            i.putExtra("path", file.getAbsolutePath());
+            startActivity(i);
+        });
+        root.addView(hexBtn);
+
         Button ext = new Button(this);
         ext.setText("↗ Dusri app se kholo");
         ext.setOnClickListener(v -> FileUtil.openExternal(this, file));

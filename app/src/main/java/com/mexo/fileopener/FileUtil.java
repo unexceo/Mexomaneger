@@ -9,6 +9,7 @@ import android.webkit.MimeTypeMap;
 import android.widget.Toast;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Locale;
 
 public class FileUtil {
@@ -131,6 +132,52 @@ public class FileUtil {
             } catch (Exception ex2) {
                 Toast.makeText(ctx, "Is file ko kholne wala koi app nahi mila", Toast.LENGTH_LONG).show();
             }
+        }
+    }
+
+    /** Open As - type zabardasti chuno: 0 Text/Editor, 1 Photo, 2 Video/Audio, 3 PDF, 4 Archive, 5 Hex, 6 External */
+    public static void openAs(Activity act, File f, int type) {
+        addRecentSafe(act, f);
+        Intent i;
+        switch (type) {
+            case 0:
+                // Text file hai to editor, warna viewer
+                if (isText(extOf(f)) && f.length() <= 2 * 1024 * 1024) i = new Intent(act, EditorActivity.class);
+                else i = new Intent(act, TextActivity.class);
+                break;
+            case 1: i = new Intent(act, ImageActivity.class); break;
+            case 2: i = new Intent(act, PlayerActivity.class); break;
+            case 3: i = new Intent(act, PdfActivity.class); break;
+            case 4: i = new Intent(act, ArchiveActivity.class); break;
+            case 5: i = new Intent(act, HexActivity.class); break;
+            default: openExternal(act, f); return;
+        }
+        i.putExtra("path", f.getAbsolutePath());
+        act.startActivity(i);
+    }
+
+    private static void addRecentSafe(Context ctx, File f) {
+        try { MainActivity.addRecent(ctx, f.getAbsolutePath()); } catch (Exception ignored) {}
+    }
+
+    public static void shareMultiple(Context ctx, java.util.List<File> files) {
+        try {
+            ArrayList<Uri> uris = new ArrayList<>();
+            for (File f : files) {
+                if (f.isFile()) uris.add(androidx.core.content.FileProvider.getUriForFile(ctx,
+                        ctx.getPackageName() + ".fileprovider", f));
+            }
+            if (uris.isEmpty()) {
+                Toast.makeText(ctx, "Share ke liye sirf files chuno (folder share nahi hota)", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            i.setType("*/*");
+            i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            ctx.startActivity(Intent.createChooser(i, "Share karo"));
+        } catch (Exception ex) {
+            Toast.makeText(ctx, "Share nahi ho paya: " + ex.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
