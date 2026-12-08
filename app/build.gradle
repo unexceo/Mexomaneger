@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.mexo.fileopener'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.mexo.fileopener'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        multiDexEnabled true
+    }
+
+    signingConfigs {
+        debugFixed {
+            storeFile rootProject.file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debugFixed
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    // FileProvider (dusri app se kholna / share) ke liye
+    implementation 'androidx.core:core:1.13.1'
+    // 7Z / TAR / GZ / BZ2 / XZ kholne ke liye - pure Java, Maven Central
+    implementation 'org.apache.commons:commons-compress:1.26.2'
+    implementation 'commons-io:commons-io:2.16.1'
+    implementation 'org.tukaani:xz:1.9'
+    // RAR kholne ke liye - pure Java
+    implementation 'com.github.junrar:junrar:7.5.5'
+}
