@@ -43,6 +43,10 @@
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".ArchiveActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".EditorActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".HexActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
