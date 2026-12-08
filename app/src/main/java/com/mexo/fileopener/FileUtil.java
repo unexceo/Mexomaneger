@@ -89,7 +89,7 @@ public class FileUtil {
     /** File ko uske type ke hisaab se sahi screen par kholo. */
     public static void open(Activity act, File f) {
         if (f == null || !f.exists()) {
-            Toast.makeText(act, "File nahi mili", Toast.LENGTH_SHORT).show();
+            Toast.makeText(act, "File not found", Toast.LENGTH_SHORT).show();
             return;
         }
         MainActivity.addRecent(act, f.getAbsolutePath());
@@ -122,15 +122,15 @@ public class FileUtil {
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setDataAndType(uri, mimeOf(f));
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            ctx.startActivity(Intent.createChooser(i, "Kis app se kholein?"));
+            ctx.startActivity(Intent.createChooser(i, "Open with which app?"));
         } catch (Exception ex) {
             // FileProvider na ho to seedha dusra raasta: system ko bol do
             try {
                 Intent i = new Intent(Intent.ACTION_VIEW);
                 i.setDataAndType(Uri.fromFile(f), mimeOf(f));
-                ctx.startActivity(Intent.createChooser(i, "Kis app se kholein?"));
+                ctx.startActivity(Intent.createChooser(i, "Open with which app?"));
             } catch (Exception ex2) {
-                Toast.makeText(ctx, "Is file ko kholne wala koi app nahi mila", Toast.LENGTH_LONG).show();
+                Toast.makeText(ctx, "No app found that can open this file", Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -168,16 +168,16 @@ public class FileUtil {
                         ctx.getPackageName() + ".fileprovider", f));
             }
             if (uris.isEmpty()) {
-                Toast.makeText(ctx, "Share ke liye sirf files chuno (folder share nahi hota)", Toast.LENGTH_LONG).show();
+                Toast.makeText(ctx, "Select files only for sharing (folders cannot be shared)", Toast.LENGTH_LONG).show();
                 return;
             }
             Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE);
             i.setType("*/*");
             i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            ctx.startActivity(Intent.createChooser(i, "Share karo"));
+            ctx.startActivity(Intent.createChooser(i, "Share"));
         } catch (Exception ex) {
-            Toast.makeText(ctx, "Share nahi ho paya: " + ex.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, "Share failed: " + ex.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -189,9 +189,9 @@ public class FileUtil {
             i.setType(mimeOf(f));
             i.putExtra(Intent.EXTRA_STREAM, uri);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            ctx.startActivity(Intent.createChooser(i, "Share karo"));
+            ctx.startActivity(Intent.createChooser(i, "Share"));
         } catch (Exception ex) {
-            Toast.makeText(ctx, "Share nahi ho paya: " + ex.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, "Share failed: " + ex.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -201,8 +201,8 @@ public class FileUtil {
             .setMessage(f.getName())
             .setNegativeButton("Nahi", null)
             .setPositiveButton("Delete", (d, w) -> {
-                if (deleteRec(f)) Toast.makeText(act, "Delete ho gaya", Toast.LENGTH_SHORT).show();
-                else Toast.makeText(act, "Delete nahi ho paya", Toast.LENGTH_SHORT).show();
+                if (deleteRec(f)) Toast.makeText(act, "Deleted", Toast.LENGTH_SHORT).show();
+                else Toast.makeText(act, "Delete failed", Toast.LENGTH_SHORT).show();
                 if (after != null) after.run();
             }).show();
     }

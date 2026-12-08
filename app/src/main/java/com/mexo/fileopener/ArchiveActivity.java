@@ -74,11 +74,11 @@ public class ArchiveActivity extends Activity {
         infoTv.setTextColor(Color.parseColor("#AAAAAA"));
         infoTv.setTextSize(12);
         infoTv.setPadding(24, 0, 24, 12);
-        infoTv.setText("List padhi ja rahi hai...");
+        infoTv.setText("Reading list...");
         root.addView(infoTv);
 
         Button all = new Button(this);
-        all.setText("📂 Sab Extract karo");
+        all.setText("📂 Extract All");
         all.setOnClickListener(v -> extractAll());
         root.addView(all);
 
@@ -99,13 +99,13 @@ public class ArchiveActivity extends Activity {
                 runOnUiThread(() -> {
                     entries.clear(); entries.addAll(got);
                     adapter.notifyDataSetChanged();
-                    infoTv.setText(entries.size() + " files/folders  •  Archive size: " + FileUtil.sizeStr(file.length()) + "  •  Kisi file par tap karo, wo khul jayegi");
-                    if (entries.isEmpty()) infoTv.setText("Is archive me kuch nahi mila (password wala ho sakta hai)");
+                    infoTv.setText(entries.size() + " files/folders  •  Archive size: " + FileUtil.sizeStr(file.length()) + "  •  Tap any file to open it");
+                    if (entries.isEmpty()) infoTv.setText("Nothing found in this archive (it may be password-protected)");
                 });
             } catch (Exception ex) {
                 runOnUiThread(() -> {
-                    infoTv.setText("List nahi padh paya: " + ex.getMessage());
-                    Toast.makeText(this, "Archive khul nahi paya - password wala ya kharab ho sakta hai", Toast.LENGTH_LONG).show();
+                    infoTv.setText("Could not read list: " + ex.getMessage());
+                    Toast.makeText(this, "Archive could not open - it may be password-protected or damaged", Toast.LENGTH_LONG).show();
                 });
             }
         }).start();
@@ -196,13 +196,13 @@ public class ArchiveActivity extends Activity {
     }
 
     private void extractOne(Entry e) {
-        Toast.makeText(this, "Nikaala ja raha hai: " + e.name, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Extracting: " + e.name, Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 File out = doExtract(e.name);
                 runOnUiThread(() -> {
                     if (out != null && out.exists()) FileUtil.open(this, out);
-                    else Toast.makeText(this, "File nahi nikal payi", Toast.LENGTH_LONG).show();
+                    else Toast.makeText(this, "File could not be extracted", Toast.LENGTH_LONG).show();
                 });
             } catch (Exception ex) {
                 runOnUiThread(() -> Toast.makeText(this, "Extract fail: " + ex.getMessage(), Toast.LENGTH_LONG).show());
@@ -211,14 +211,14 @@ public class ArchiveActivity extends Activity {
     }
 
     private void extractAll() {
-        String[] opts = {"📂 Archive wale folder me hi", "🗂 App ke cache me"};
+        String[] opts = {"📂 In the same folder as the archive", "🗂 In the app cache"};
         new AlertDialog.Builder(this)
-            .setTitle("Sab kahan extract karein?")
+            .setTitle("Extract everything where?")
             .setItems(opts, (d, w) -> {
                 final File targetDir = (w == 0)
                     ? new File(file.getParentFile(), file.getName().replaceAll("\\.[^.]+$", "") + "_extracted")
                     : extractDir();
-                Toast.makeText(this, "Extract shuru...", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Extracting...", Toast.LENGTH_SHORT).show();
                 new Thread(() -> {
                     int ok = 0;
                     for (Entry e : entries) {
@@ -227,7 +227,7 @@ public class ArchiveActivity extends Activity {
                     }
                     final int done = ok;
                     runOnUiThread(() -> {
-                        Toast.makeText(this, done + " files nikal gayi", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, done + " files extracted", Toast.LENGTH_LONG).show();
                         IntentLike.openFolder(this, targetDir);
                     });
                 }).start();
@@ -330,9 +330,9 @@ public class ArchiveActivity extends Activity {
             // isiliye extracted file ko seedha list me dikhana mushkil hai.
             // Simplest: user ko path bata do aur pehli extracted file kholne ko kaho.
             new AlertDialog.Builder(act)
-                .setTitle("Extract ho gaya ✅")
-                .setMessage("Files yahan nikli hain:\n" + dir.getAbsolutePath() + "\n\nApp ke cache me hain - kisi ek file ko kholne ke liye upar list me usi naam par tap karo.")
-                .setPositiveButton("Theek hai", null)
+                .setTitle("Extracted ✅")
+                .setMessage("Files were extracted here:\n" + dir.getAbsolutePath() + "\n\nThey are in the app cache - tap a file name in the list above to open it.")
+                .setPositiveButton("OK", null)
                 .show();
         }
     }
@@ -360,7 +360,7 @@ public class ArchiveActivity extends Activity {
             }
             Entry e = entries.get(p);
             name.setText(FileUtil.icon(e.name, e.dir) + "  " + e.name);
-            sub.setText(e.dir ? "Folder" : (e.size >= 0 ? FileUtil.sizeStr(e.size) : "Size andar hai"));
+            sub.setText(e.dir ? "Folder" : (e.size >= 0 ? FileUtil.sizeStr(e.size) : "Compressed size"));
             return row;
         }
     }

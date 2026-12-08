@@ -66,13 +66,13 @@ public class TextActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         Button more = new Button(this);
-        more.setText("⬇ Aur padho (agla hissa)");
+        more.setText("⬇ Read more (next part)");
         more.setOnClickListener(v -> loadMore());
         root.addView(more);
 
         if (FileUtil.isText(e)) {
             Button editBtn = new Button(this);
-            editBtn.setText("✏ Edit karo (Editor)");
+            editBtn.setText("✏ Edit (Text Editor)");
             editBtn.setOnClickListener(v -> {
                 android.content.Intent i = new android.content.Intent(this, EditorActivity.class);
                 i.putExtra("path", file.getAbsolutePath());
@@ -82,7 +82,7 @@ public class TextActivity extends Activity {
         }
 
         Button hexBtn = new Button(this);
-        hexBtn.setText("🔢 Hex me dekho");
+        hexBtn.setText("🔢 View as Hex");
         hexBtn.setOnClickListener(v -> {
             android.content.Intent i = new android.content.Intent(this, HexActivity.class);
             i.putExtra("path", file.getAbsolutePath());
@@ -91,7 +91,7 @@ public class TextActivity extends Activity {
         root.addView(hexBtn);
 
         Button ext = new Button(this);
-        ext.setText("↗ Dusri app se kholo");
+        ext.setText("↗ Open with another app");
         ext.setOnClickListener(v -> FileUtil.openExternal(this, file));
         root.addView(ext);
 
@@ -102,7 +102,7 @@ public class TextActivity extends Activity {
         } else if (e.equals("apk")) {
             loadApkInfo();
         } else if (e.equals("doc") || e.equals("xls") || e.equals("ppt")) {
-            tv.setText("Ye purana Office format (" + e + ") hai - iska andar ka text nikaalna mushkil hai.\n\n'Dusri app se kholo' dabakar kisi Office app se kholo, ya file ko .docx/.xlsx me badal kar try karo.");
+            tv.setText("This is an old Office format (" + e + ") - reading its text is hard.\n\nUse 'Open with another app' to open it in an Office app, or convert the file to .docx/.xlsx and try again.");
             officeDone = true;
         } else {
             loadMore();
@@ -111,7 +111,7 @@ public class TextActivity extends Activity {
 
     private void loadMore() {
         if (officeDone || apkDone) {
-            Toast.makeText(this, "Poora content upar dikh raha hai", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Full content is shown above", Toast.LENGTH_SHORT).show();
             return;
         }
         new Thread(() -> {
@@ -119,13 +119,13 @@ public class TextActivity extends Activity {
                 String text = readChunk();
                 runOnUiThread(() -> {
                     if (text == null) {
-                        Toast.makeText(this, "File khatam ho gayi", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "End of file", Toast.LENGTH_SHORT).show();
                     } else {
                         tv.append(text);
                     }
                 });
             } catch (Exception ex) {
-                runOnUiThread(() -> Toast.makeText(this, "Padh nahi paya: " + ex.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, "Could not read: " + ex.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -168,18 +168,18 @@ public class TextActivity extends Activity {
     }
 
     private void loadOffice() {
-        infoTv.setText("Size: " + FileUtil.sizeStr(file.length()) + "  •  Office file ka text nikala ja raha hai...");
+        infoTv.setText("Size: " + FileUtil.sizeStr(file.length()) + "  •  Extracting text from the Office file...");
         new Thread(() -> {
             try {
                 String text = OfficeUtil.extractText(file, 400 * 1024);
                 runOnUiThread(() -> {
                     tv.setText(text);
                     officeDone = true;
-                    infoTv.setText("Size: " + FileUtil.sizeStr(file.length()) + "  •  Sirf text dikh raha hai, design/formatting nahi");
+                    infoTv.setText("Size: " + FileUtil.sizeStr(file.length()) + "  •  Showing text only - no design/formatting");
                 });
             } catch (Exception ex) {
                 runOnUiThread(() -> {
-                    tv.setText("Text nahi nikal paya: " + ex.getMessage() + "\n\n'Dusri app se kholo' try karo.");
+                    tv.setText("Could not extract text: " + ex.getMessage() + "\n\nTry 'Open with another app'.");
                     officeDone = true;
                 });
             }
@@ -201,13 +201,13 @@ public class TextActivity extends Activity {
                     pi.applicationInfo.publicSourceDir = file.getAbsolutePath();
                     sb.append("App naam: ").append(pm.getApplicationLabel(pi.applicationInfo)).append('\n');
                 }
-                sb.append("\nInstall karna hai to file par kisi file manager se tap karo, ya 'Dusri app se kholo' dabao.");
+                sb.append("\nTo install, tap the file in a file manager, or use 'Open with another app'.");
                 tv.setText(sb.toString());
             } else {
-                tv.setText("Ye APK padh nahi paya - file kharab ho sakti hai.");
+                tv.setText("Could not read this APK - the file may be damaged.");
             }
         } catch (Exception ex) {
-            tv.setText("APK info nahi mili: " + ex.getMessage());
+            tv.setText("APK info not found: " + ex.getMessage());
         }
         apkDone = true;
     }

@@ -54,7 +54,7 @@ public class ImageActivity extends Activity {
                 Bitmap bmp = decodeSampled(file);
                 runOnUiThread(() -> {
                     if (bmp != null) iv.setImageBitmap(bmp);
-                    else Toast.makeText(this, "Ye photo format is phone par nahi khula", Toast.LENGTH_LONG).show();
+                    else Toast.makeText(this, "This photo format did not open on this phone", Toast.LENGTH_LONG).show();
                 });
             }).start();
         }

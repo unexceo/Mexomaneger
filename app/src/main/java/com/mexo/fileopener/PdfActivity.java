@@ -56,7 +56,7 @@ public class PdfActivity extends Activity {
         pageTv.setTextSize(15);
         pageTv.setGravity(android.view.Gravity.CENTER);
         bar.addView(pageTv, lp());
-        Button next = new Button(this); next.setText("Agla ➡");
+        Button next = new Button(this); next.setText("Next ➡");
         next.setOnClickListener(v -> { if (index < count - 1) { index++; showPage(); } });
         bar.addView(next, lp());
         root.addView(bar);
@@ -69,7 +69,7 @@ public class PdfActivity extends Activity {
             count = renderer.getPageCount();
             showPage();
         } catch (Exception e) {
-            Toast.makeText(this, "PDF khul nahi paya (password wala ya kharab ho sakta hai)", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "PDF could not open (it may be password-protected or damaged)", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -91,7 +91,7 @@ public class PdfActivity extends Activity {
             iv.setImageBitmap(bmp);
             pageTv.setText((index + 1) + " / " + count);
         } catch (Exception e) {
-            Toast.makeText(this, "Page render nahi hua", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Page did not render", Toast.LENGTH_SHORT).show();
         }
     }
 

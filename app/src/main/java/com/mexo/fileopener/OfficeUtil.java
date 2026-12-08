@@ -19,7 +19,7 @@ public class OfficeUtil {
         if (e.equals("docx")) return docx(f, maxChars);
         if (e.equals("xlsx")) return xlsx(f, maxChars);
         if (e.equals("pptx")) return pptx(f, maxChars);
-        return "Is format (" + e + ") ka andar ka text nikaalna v1 me nahi hai.\n'Dusri app se kholo' wala raasta try karo.";
+        return "This format (" + e + ") cannot be read as text here.\nTry 'Open with another app'.";
     }
 
     private static String readEntry(File f, String wanted) throws Exception {
@@ -85,9 +85,9 @@ public class OfficeUtil {
 
     private static String docx(File f, int max) throws Exception {
         String xml = readEntry(f, "word/document.xml");
-        if (xml == null) return "document.xml nahi mila - file kharab ho sakti hai.";
+        if (xml == null) return "document.xml not found - the file may be damaged.";
         String t = textBetweenTags(xml, "</w:p>");
-        return t.length() > max ? t.substring(0, max) + "\n\n... (aage ka text kata - file bahut badi hai)" : t;
+        return t.length() > max ? t.substring(0, max) + "\n\n... (rest of the text was cut - the file is very large)" : t;
     }
 
     private static String xlsx(File f, int max) throws Exception {
@@ -143,7 +143,7 @@ public class OfficeUtil {
                 if (rowNo > 5000) { out.append("... (5000 rows ke baad roka)\n"); break; }
             }
         }
-        return out.length() == 0 ? "Sheet me koi text/number nahi mila." : out.toString();
+        return out.length() == 0 ? "No text or numbers found in the sheet." : out.toString();
     }
 
     private static String pptx(File f, int max) throws Exception {
@@ -159,6 +159,6 @@ public class OfficeUtil {
             out.append(textBetweenTags(xml, "</a:p>")).append('\n');
             if (out.length() > max) return out.substring(0, max) + "\n... (kata - badi file)";
         }
-        return out.length() == 0 ? "Slides me text nahi mila." : out.toString();
+        return out.length() == 0 ? "No text found in the slides." : out.toString();
     }
 }

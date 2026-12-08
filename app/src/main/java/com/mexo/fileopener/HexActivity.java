@@ -50,7 +50,7 @@ public class HexActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         Button more = new Button(this);
-        more.setText("⬇ Aur dekho (agla hissa)");
+        more.setText("⬇ View more (next part)");
         more.setOnClickListener(v -> load());
         root.addView(more);
 
@@ -76,7 +76,7 @@ public class HexActivity extends Activity {
                 final String d = dump;
                 runOnUiThread(() -> tv.append(d));
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Padh nahi paya", Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> Toast.makeText(this, "Could not read", Toast.LENGTH_SHORT).show());
             }
         }).start();
     }

@@ -92,7 +92,7 @@ public class FileOps {
             for (byte b : md.digest()) sb.append(String.format("%02x", b));
             return sb.toString();
         } catch (Exception e) {
-            return "(nahi nikal paya)";
+            return "(could not calculate)";
         }
     }
 

@@ -44,7 +44,7 @@ public class EditorActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setPadding(12, 4, 12, 8);
-        Button find = new Button(this); find.setText("🔍 Dhundho");
+        Button find = new Button(this); find.setText("🔍 Find");
         find.setOnClickListener(v -> askFind());
         bar.addView(find, lp());
         Button save = new Button(this); save.setText("💾 Save");
@@ -65,7 +65,7 @@ public class EditorActivity extends Activity {
 
         if (file.length() > 2 * 1024 * 1024) {
             edit.setText("");
-            Toast.makeText(this, "File 2 MB se badi hai - edit nahi hogi, viewer me padho", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "File is larger than 2 MB - it cannot be edited, read it in the viewer", Toast.LENGTH_LONG).show();
             edit.setEnabled(false);
             return;
         }
@@ -74,7 +74,7 @@ public class EditorActivity extends Activity {
                 String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
                 runOnUiThread(() -> edit.setText(text));
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "File padh nahi paya", Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, "Could not read the file", Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -90,10 +90,10 @@ public class EditorActivity extends Activity {
         EditText in = new EditText(this);
         in.setText(lastQuery);
         new AlertDialog.Builder(this)
-            .setTitle("Kya dhundhna hai?")
+            .setTitle("Find what?")
             .setView(in)
             .setNegativeButton("Band", null)
-            .setPositiveButton("Dhundho", (d, w) -> {
+            .setPositiveButton("Find", (d, w) -> {
                 lastQuery = in.getText().toString();
                 findNext();
             }).show();
@@ -120,7 +120,7 @@ public class EditorActivity extends Activity {
         new Thread(() -> {
             try {
                 Files.write(file.toPath(), edit.getText().toString().getBytes(StandardCharsets.UTF_8));
-                runOnUiThread(() -> Toast.makeText(this, "Save ho gaya ✅", Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> Toast.makeText(this, "Saved ✅", Toast.LENGTH_SHORT).show());
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this, "Save fail: " + e.getMessage(), Toast.LENGTH_LONG).show());
             }

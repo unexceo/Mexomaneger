@@ -55,15 +55,23 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        file = new File(getIntent().getStringExtra("path"));
-        isAudio = FileUtil.isAudio(FileUtil.extOf(file));
+        String urlExtra = getIntent().getStringExtra("url");
+        if (urlExtra != null) {
+            // Streaming mode - play directly from the link
+            file = new File(urlExtra);
+            isAudio = urlExtra.toLowerCase().matches(".*\\.(mp3|aac|m4a|ogg|wav|flac)(\\?.*)?$");
+        } else {
+            file = new File(getIntent().getStringExtra("path"));
+            isAudio = FileUtil.isAudio(FileUtil.extOf(file));
+        }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
 
         titleTv = new TextView(this);
-        titleTv.setText((isAudio ? "🎵 " : "🎬 ") + file.getName());
+        boolean streaming = getIntent().getStringExtra("url") != null;
+        titleTv.setText((isAudio ? "🎵 " : "🎬 ") + (streaming ? "Streaming: " + getIntent().getStringExtra("url") : file.getName()));
         titleTv.setTextColor(Color.WHITE);
         titleTv.setTextSize(15);
         titleTv.setPadding(24, 24, 24, 12);
@@ -124,7 +132,7 @@ public class PlayerActivity extends Activity {
 
         setContentView(root);
 
-        Uri uri = Uri.fromFile(file);
+        Uri uri = streaming ? Uri.parse(getIntent().getStringExtra("url")) : Uri.fromFile(file);
         if (isAudio) {
             audioPlayer = new MediaPlayer();
             try {
@@ -132,19 +140,19 @@ public class PlayerActivity extends Activity {
                 audioPlayer.setOnPreparedListener(mp -> { ready = true; mp.start(); });
                 audioPlayer.setOnCompletionListener(mp -> playBtn.setText("▶ Play"));
                 audioPlayer.setOnErrorListener((mp, w, e) -> {
-                    Toast.makeText(this, "Ye audio format is phone par nahi chala", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "This audio format did not play on this phone", Toast.LENGTH_LONG).show();
                     return true;
                 });
                 audioPlayer.prepareAsync();
             } catch (Exception e) {
-                Toast.makeText(this, "Audio khul nahi paya", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Audio could not open", Toast.LENGTH_LONG).show();
             }
         } else {
             video.setVideoURI(uri);
             video.setOnPreparedListener(mp -> { ready = true; video.start(); });
             video.setOnCompletionListener(mp -> playBtn.setText("▶ Play"));
             video.setOnErrorListener((mp, w, e) -> {
-                Toast.makeText(this, "Ye video codec is phone par support nahi hai - 'Dusri app se kholo' try karo", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "This video codec is not supported on this phone - try 'Open with another app'", Toast.LENGTH_LONG).show();
                 return true;
             });
         }
