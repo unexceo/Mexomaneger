@@ -70,6 +70,13 @@ public class TextActivity extends Activity {
         more.setOnClickListener(v -> loadMore());
         root.addView(more);
 
+        if (e.equals("json")) {
+            Button fmt = new Button(this);
+            fmt.setText("{ } Format JSON");
+            fmt.setOnClickListener(v -> formatJson());
+            root.addView(fmt);
+        }
+
         if (FileUtil.isText(e)) {
             Button editBtn = new Button(this);
             editBtn.setText("✏ Edit (Text Editor)");
@@ -107,6 +114,23 @@ public class TextActivity extends Activity {
         } else {
             loadMore();
         }
+    }
+
+    /** JSON ko sundar indented format me dikhao (org.json Android me built-in hai). */
+    private void formatJson() {
+        Toast.makeText(this, "Formatting...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String out;
+            try {
+                String raw = new String(java.nio.file.Files.readAllBytes(file.toPath()), "UTF-8").trim();
+                if (raw.startsWith("[")) out = new org.json.JSONArray(raw).toString(2);
+                else out = new org.json.JSONObject(raw).toString(2);
+            } catch (Exception ex) {
+                out = "This is not valid JSON: " + ex.getMessage();
+            }
+            final String o = out;
+            runOnUiThread(() -> tv.setText(o));
+        }).start();
     }
 
     private void loadMore() {

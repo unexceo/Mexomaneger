@@ -50,6 +50,9 @@ public class ArchiveActivity extends Activity {
 
     private File file;
     private final List<Entry> entries = new ArrayList<>();
+    private final List<Entry> shown = new ArrayList<>();
+    private String prefix = "";
+    private android.widget.EditText searchBox;
     private TextView infoTv;
     private ListView list;
     private EntryAdapter adapter;
@@ -82,12 +85,27 @@ public class ArchiveActivity extends Activity {
         all.setOnClickListener(v -> extractAll());
         root.addView(all);
 
+        searchBox = new android.widget.EditText(this);
+        searchBox.setHint("Search inside this archive...");
+        searchBox.setHintTextColor(Color.parseColor("#777777"));
+        searchBox.setTextColor(Color.WHITE);
+        searchBox.setSingleLine(true);
+        searchBox.setPadding(24, 8, 24, 8);
+        searchBox.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
+            public void onTextChanged(CharSequence s, int a, int c, int d) { buildShown(); }
+            public void afterTextChanged(android.text.Editable s) {}
+        });
+        root.addView(searchBox);
+
         list = new ListView(this);
         adapter = new EntryAdapter();
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> {
-            Entry e = entries.get(pos);
-            if (!e.dir) extractOne(e);
+            Entry e = shown.get(pos);
+            if (e.name.equals("..")) { goUpLevel(); return; }
+            if (e.dir) { prefix = e.name; buildShown(); }
+            else extractOne(e);
         });
         root.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -98,8 +116,8 @@ public class ArchiveActivity extends Activity {
                 List<Entry> got = readList();
                 runOnUiThread(() -> {
                     entries.clear(); entries.addAll(got);
-                    adapter.notifyDataSetChanged();
-                    infoTv.setText(entries.size() + " files/folders  •  Archive size: " + FileUtil.sizeStr(file.length()) + "  •  Tap any file to open it");
+                    buildShown();
+                    infoTv.setText(entries.size() + " files/folders  •  Archive size: " + FileUtil.sizeStr(file.length()) + "  •  Folders open like normal folders, tap a file to open it");
                     if (entries.isEmpty()) infoTv.setText("Nothing found in this archive (it may be password-protected)");
                 });
             } catch (Exception ex) {
@@ -337,9 +355,52 @@ public class ArchiveActivity extends Activity {
         }
     }
 
+    /** Archive ko folder ki tarah dikhao: current prefix ke andar ke folders pehle,
+     *  phir files. Search chal raha ho to poori archive me dhundho. */
+    private void buildShown() {
+        shown.clear();
+        String q = searchBox != null ? searchBox.getText().toString().trim().toLowerCase(Locale.US) : "";
+        if (!q.isEmpty()) {
+            for (Entry e : entries) if (e.name.toLowerCase(Locale.US).contains(q)) shown.add(e);
+        } else {
+            if (!prefix.isEmpty()) shown.add(new Entry("..", -1, true));
+            java.util.Set<String> folders = new java.util.LinkedHashSet<>();
+            List<Entry> filesHere = new ArrayList<>();
+            for (Entry e : entries) {
+                if (!e.name.startsWith(prefix)) continue;
+                String rel = e.name.substring(prefix.length());
+                if (rel.isEmpty()) continue;
+                int slash = rel.indexOf('/');
+                if (slash >= 0) folders.add(prefix + rel.substring(0, slash + 1));
+                else if (!e.dir) filesHere.add(e);
+            }
+            for (String f : folders) shown.add(new Entry(f, -1, true));
+            shown.addAll(filesHere);
+        }
+        adapter.notifyDataSetChanged();
+        if (infoTv != null && !entries.isEmpty()) {
+            infoTv.setText("📂 " + (prefix.isEmpty() ? "/" : prefix) + "  •  " + entries.size()
+                    + " total entries  •  Archive size: " + FileUtil.sizeStr(file.length()));
+        }
+    }
+
+    private void goUpLevel() {
+        String p = prefix.endsWith("/") ? prefix.substring(0, prefix.length() - 1) : prefix;
+        int slash = p.lastIndexOf('/');
+        prefix = slash >= 0 ? p.substring(0, slash + 1) : "";
+        buildShown();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (searchBox != null && searchBox.getText().length() > 0) { searchBox.setText(""); return; }
+        if (!prefix.isEmpty()) { goUpLevel(); return; }
+        super.onBackPressed();
+    }
+
     class EntryAdapter extends BaseAdapter {
-        public int getCount() { return entries.size(); }
-        public Object getItem(int p) { return entries.get(p); }
+        public int getCount() { return shown.size(); }
+        public Object getItem(int p) { return shown.get(p); }
         public long getItemId(int p) { return p; }
         public View getView(int p, View cv, ViewGroup parent) {
             LinearLayout row;
@@ -358,9 +419,15 @@ public class ArchiveActivity extends Activity {
                 name = (TextView) row.findViewWithTag("n");
                 sub = (TextView) row.findViewWithTag("s");
             }
-            Entry e = entries.get(p);
-            name.setText(FileUtil.icon(e.name, e.dir) + "  " + e.name);
-            sub.setText(e.dir ? "Folder" : (e.size >= 0 ? FileUtil.sizeStr(e.size) : "Compressed size"));
+            Entry e = shown.get(p);
+            String display = e.name;
+            if (!e.name.equals("..") && (searchBox == null || searchBox.getText().length() == 0)) {
+                display = e.name.substring(prefix.length());
+                if (display.endsWith("/")) display = display.substring(0, display.length() - 1);
+                if (display.isEmpty()) display = e.name;
+            }
+            name.setText(FileUtil.icon(e.name, e.dir) + "  " + display);
+            sub.setText(e.name.equals("..") ? "Go up" : (e.dir ? "Folder" : (e.size >= 0 ? FileUtil.sizeStr(e.size) : "Compressed size")));
             return row;
         }
     }

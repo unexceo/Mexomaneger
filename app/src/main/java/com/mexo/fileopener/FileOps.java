@@ -96,6 +96,65 @@ public class FileOps {
         }
     }
 
+    // ---------- File crypto (AES-256 GCM, password based) ----------
+    // File format: [16 byte salt][12 byte IV][ciphertext]. Extension: .mexo
+
+    public static void encryptFile(File src, File dest, char[] password) throws Exception {
+        byte[] salt = new byte[16];
+        byte[] iv = new byte[12];
+        java.security.SecureRandom rnd = new java.security.SecureRandom();
+        rnd.nextBytes(salt); rnd.nextBytes(iv);
+        javax.crypto.SecretKey key = deriveKey(password, salt);
+        javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key, new javax.crypto.spec.GCMParameterSpec(128, iv));
+        try (java.io.InputStream is = new java.io.FileInputStream(src);
+             java.io.OutputStream os = new java.io.FileOutputStream(dest)) {
+            os.write(salt); os.write(iv);
+            byte[] buf = new byte[64 * 1024]; int n;
+            while ((n = is.read(buf)) > 0) {
+                byte[] out = cipher.update(buf, 0, n);
+                if (out != null) os.write(out);
+            }
+            os.write(cipher.doFinal());
+        }
+    }
+
+    public static void decryptFile(File src, File dest, char[] password) throws Exception {
+        try (java.io.InputStream is = new java.io.FileInputStream(src)) {
+            byte[] salt = readN(is, 16);
+            byte[] iv = readN(is, 12);
+            javax.crypto.SecretKey key = deriveKey(password, salt);
+            javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, key, new javax.crypto.spec.GCMParameterSpec(128, iv));
+            try (java.io.OutputStream os = new java.io.FileOutputStream(dest)) {
+                byte[] buf = new byte[64 * 1024]; int n;
+                while ((n = is.read(buf)) > 0) {
+                    byte[] out = cipher.update(buf, 0, n);
+                    if (out != null) os.write(out);
+                }
+                os.write(cipher.doFinal());
+            }
+        }
+    }
+
+    private static byte[] readN(java.io.InputStream is, int n) throws Exception {
+        byte[] b = new byte[n];
+        int got = 0;
+        while (got < n) {
+            int r = is.read(b, got, n - got);
+            if (r < 0) throw new Exception("File too small / damaged");
+            got += r;
+        }
+        return b;
+    }
+
+    private static javax.crypto.SecretKey deriveKey(char[] password, byte[] salt) throws Exception {
+        javax.crypto.SecretKeyFactory f = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+        javax.crypto.spec.PBEKeySpec spec = new javax.crypto.spec.PBEKeySpec(password, salt, 20000, 256);
+        byte[] keyBytes = f.generateSecret(spec).getEncoded();
+        return new javax.crypto.spec.SecretKeySpec(keyBytes, "AES");
+    }
+
     /** Chuni hui files/folders ko ek ZIP me daalo. destZip = pura path. */
     public static void zipFiles(List<File> items, File destZip) throws Exception {
         try (ZipOutputStream zos = new ZipOutputStream(

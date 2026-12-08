@@ -101,6 +101,8 @@ public class FileUtil {
             i = new Intent(act, ImageActivity.class);
         } else if (e.equals("pdf")) {
             i = new Intent(act, PdfActivity.class);
+        } else if (e.equals("db") || e.equals("sqlite") || e.equals("sqlite3")) {
+            i = new Intent(act, SqliteActivity.class);
         } else if (isArchive(f.getName())) {
             i = new Intent(act, ArchiveActivity.class);
         } else if (isText(e) || isOffice(e) || e.equals("apk") || e.equals("doc") || e.equals("xls") || e.equals("ppt")) {

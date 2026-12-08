@@ -61,6 +61,9 @@ public class MainActivity extends Activity {
     private static boolean clipCut = false;
 
     private Pane left, right, active;
+    private LinearLayout miniBar;
+    private TextView miniTitle;
+    private Button miniPlayBtn;
     private boolean dual = true;
     private boolean selectMode = false;
     private LinearLayout panesBox, selBar, drawer;
@@ -299,6 +302,33 @@ public class MainActivity extends Activity {
         selBar.setVisibility(View.GONE);
         content.addView(selBar);
 
+        // Mini player bar (background audio)
+        miniBar = new LinearLayout(this);
+        miniBar.setOrientation(LinearLayout.HORIZONTAL);
+        miniBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        miniBar.setPadding(14, 6, 14, 6);
+        miniBar.setBackgroundColor(Color.parseColor("#263238"));
+        miniTitle = new TextView(this);
+        miniTitle.setTextColor(Color.WHITE);
+        miniTitle.setTextSize(13);
+        miniTitle.setSingleLine(true);
+        miniTitle.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        miniBar.addView(miniTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        miniPlayBtn = new Button(this);
+        miniPlayBtn.setText("⏸");
+        miniPlayBtn.setOnClickListener(v -> { MiniPlayer.toggle(); updateMiniBar(); });
+        miniBar.addView(miniPlayBtn);
+        Button miniNext = new Button(this);
+        miniNext.setText("⏭");
+        miniNext.setOnClickListener(v -> MiniPlayer.next(this));
+        miniBar.addView(miniNext);
+        Button miniClose = new Button(this);
+        miniClose.setText("✕");
+        miniClose.setOnClickListener(v -> MiniPlayer.stop());
+        miniBar.addView(miniClose);
+        miniBar.setVisibility(View.GONE);
+        MiniPlayer.onChange = () -> runOnUiThread(this::updateMiniBar);
+
         panesBox = new LinearLayout(this);
         panesBox.setOrientation(LinearLayout.HORIZONTAL);
         left = makePane();
@@ -307,6 +337,7 @@ public class MainActivity extends Activity {
         panesBox.addView(left.root, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
         panesBox.addView(right.root, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
         content.addView(panesBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        content.addView(miniBar);
 
         // Bottom bar: back, forward, new, swap, up
         LinearLayout bottom = new LinearLayout(this);
@@ -347,6 +378,17 @@ public class MainActivity extends Activity {
         if (!hasAccess()) Toast.makeText(this, "Allow All Files Access: ⋮ menu → Preferences → Permission", Toast.LENGTH_LONG).show();
     }
 
+    private void updateMiniBar() {
+        if (miniBar == null) return;
+        if (MiniPlayer.hasTrack()) {
+            miniBar.setVisibility(View.VISIBLE);
+            miniTitle.setText("🎵 " + MiniPlayer.current.getName());
+            miniPlayBtn.setText(MiniPlayer.isPlaying() ? "⏸" : "▶");
+        } else {
+            miniBar.setVisibility(View.GONE);
+        }
+    }
+
     private File homeFolder() {
         String h = getSharedPreferences("settings", MODE_PRIVATE).getString("home_path", null);
         if (h != null && new File(h).isDirectory()) return new File(h);
@@ -378,7 +420,7 @@ public class MainActivity extends Activity {
         appName.setTextSize(18);
         inner.addView(appName);
         TextView ver = new TextView(this);
-        ver.setText("Version 3.0 • Clean UI, English");
+        ver.setText("Version 4.0 • Clean UI, English");
         ver.setTextColor(Color.parseColor("#999999"));
         ver.setTextSize(12);
         ver.setPadding(0, 2, 0, 16);
@@ -549,7 +591,7 @@ public class MainActivity extends Activity {
                     }).start();
                 } else if (w == 4) {
                     new AlertDialog.Builder(this).setTitle("Mexo File Opener")
-                        .setMessage("Version 3.0\nA clean all-in-one file manager and opener.\n\nDeveloper: @mexopro on Telegram")
+                        .setMessage("Version 4.0\nA clean all-in-one file manager and opener.\n\nDeveloper: @mexopro on Telegram")
                         .setPositiveButton("Open Telegram", (dd, ww) -> openDev())
                         .setNegativeButton("Close", null).show();
                 }
@@ -712,7 +754,7 @@ public class MainActivity extends Activity {
             + "Android: " + android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")\n"
             + "Screen: " + dm.widthPixels + " x " + dm.heightPixels + " px\n"
             + "Density: " + dm.densityDpi + " dpi\n"
-            + "App version: 3.0\n\n"
+            + "App version: 4.0\n\n"
             + "Note: analysing other apps' UI needs an Accessibility service, which this app does not use.";
         new AlertDialog.Builder(this).setTitle("🔍 UI Analysis")
             .setMessage(text).setPositiveButton("Close", null).show();
@@ -972,6 +1014,12 @@ public class MainActivity extends Activity {
             "✏ Rename", "ℹ Properties", "↗ Share", "🗑 Delete"));
         if (f.isDirectory()) opts.add("⭐ Bookmark folder");
         if (f.getName().toLowerCase().endsWith(".zip")) opts.add("🗜 Extract here");
+        String extLow = FileUtil.extOf(f);
+        if (extLow.equals("apk")) { opts.add("🛡 APK Audit"); opts.add("📲 Install APK"); }
+        if (FileUtil.isAudio(extLow)) opts.add("🎵 Play in mini player");
+        if (FileUtil.isText(extLow)) opts.add("🔀 Compare with...");
+        if (f.isFile() && f.getName().toLowerCase().endsWith(".mexo")) opts.add("🔓 Decrypt file");
+        else if (f.isFile()) opts.add("🔐 Encrypt file");
         new AlertDialog.Builder(this).setTitle(f.getName())
             .setItems(opts.toArray(new String[0]), (d, w) -> {
                 String o = opts.get(w);
@@ -990,6 +1038,16 @@ public class MainActivity extends Activity {
                 else if (o.startsWith("🗑")) deleteWithChoice(f, () -> refreshPane(p));
                 else if (o.startsWith("⭐")) addBookmark(f);
                 else if (o.startsWith("🗜")) zipExtractHere(f, p);
+                else if (o.startsWith("🛡")) {
+                    Intent ai = new Intent(this, ApkAuditActivity.class);
+                    ai.putExtra("path", f.getAbsolutePath());
+                    startActivity(ai);
+                }
+                else if (o.startsWith("📲")) FileUtil.openExternal(this, f);
+                else if (o.startsWith("🎵")) playInMini(f);
+                else if (o.startsWith("🔀")) comparePicker(f);
+                else if (o.startsWith("🔓")) cryptoDialog(f, false, p);
+                else if (o.startsWith("🔐")) cryptoDialog(f, true, p);
             }).show();
     }
 
@@ -1006,6 +1064,77 @@ public class MainActivity extends Activity {
                     } catch (Exception e) { msg = "Delete failed: " + e.getMessage(); }
                     final String m = msg;
                     runOnUiThread(() -> { Toast.makeText(this, m, Toast.LENGTH_SHORT).show(); if (after != null) after.run(); });
+                }).start();
+            }).show();
+    }
+
+    private void playInMini(File f) {
+        List<File> songs = new ArrayList<>();
+        File dir = f.getParentFile();
+        if (dir != null) {
+            File[] kids = dir.listFiles();
+            if (kids != null) {
+                Arrays.sort(kids, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+                for (File k : kids) if (k.isFile() && FileUtil.isAudio(FileUtil.extOf(k))) songs.add(k);
+            }
+        }
+        if (songs.isEmpty()) songs.add(f);
+        MiniPlayer.play(this, songs, Math.max(0, songs.indexOf(f)));
+        updateMiniBar();
+        Toast.makeText(this, "Playing in mini player 🎵", Toast.LENGTH_SHORT).show();
+    }
+
+    private void comparePicker(File first) {
+        List<File> texts = new ArrayList<>();
+        File dir = first.getParentFile();
+        if (dir != null) {
+            File[] kids = dir.listFiles();
+            if (kids != null) for (File k : kids) {
+                if (k.isFile() && !k.equals(first) && FileUtil.isText(FileUtil.extOf(k))) texts.add(k);
+            }
+        }
+        if (texts.isEmpty()) { Toast.makeText(this, "No other text file in this folder to compare with", Toast.LENGTH_LONG).show(); return; }
+        String[] names = new String[texts.size()];
+        for (int i = 0; i < texts.size(); i++) names[i] = texts.get(i).getName();
+        new AlertDialog.Builder(this).setTitle("Compare with which file?")
+            .setItems(names, (d, w) -> {
+                Intent ci = new Intent(this, CompareActivity.class);
+                ci.putExtra("path1", first.getAbsolutePath());
+                ci.putExtra("path2", texts.get(w).getAbsolutePath());
+                startActivity(ci);
+            }).show();
+    }
+
+    /** File encrypt/decrypt with a password (AES-256). Encrypted file gets .mexo added. */
+    private void cryptoDialog(File f, boolean encrypt, Pane p) {
+        EditText in = new EditText(this);
+        in.setHint("Password");
+        in.setSingleLine(true);
+        in.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        new AlertDialog.Builder(this)
+            .setTitle(encrypt ? "🔐 Encrypt: " + f.getName() : "🔓 Decrypt: " + f.getName())
+            .setMessage(encrypt ? "A new file " + f.getName() + ".mexo will be created. If you forget this password, the file can never be opened again."
+                                : "The original file will be restored next to this one.")
+            .setView(in)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton(encrypt ? "Encrypt" : "Decrypt", (d, w) -> {
+                String pw = in.getText().toString();
+                if (pw.length() < 4) { Toast.makeText(this, "Password must be at least 4 characters", Toast.LENGTH_SHORT).show(); return; }
+                final File dest = encrypt
+                        ? new File(f.getParentFile(), f.getName() + ".mexo")
+                        : new File(f.getParentFile(), f.getName().replaceAll("(?i)\\.mexo$", ""));
+                Toast.makeText(this, "Working...", Toast.LENGTH_SHORT).show();
+                new Thread(() -> {
+                    String msg;
+                    try {
+                        if (encrypt) FileOps.encryptFile(f, dest, pw.toCharArray());
+                        else FileOps.decryptFile(f, dest, pw.toCharArray());
+                        msg = "Done: " + dest.getName();
+                    } catch (Exception e) {
+                        msg = "Failed: " + (encrypt ? e.getMessage() : "wrong password or damaged file");
+                    }
+                    final String m = msg;
+                    runOnUiThread(() -> { Toast.makeText(this, m, Toast.LENGTH_LONG).show(); refreshPane(p); });
                 }).start();
             }).show();
     }
@@ -1037,8 +1166,9 @@ public class MainActivity extends Activity {
             } else {
                 String md5 = FileOps.hash(f, "MD5");
                 String sha1 = FileOps.hash(f, "SHA-1");
+                String sha256 = FileOps.hash(f, "SHA-256");
                 runOnUiThread(() -> tv.append("Size: " + FileUtil.sizeStr(f.length())
-                    + "\nMD5: " + md5 + "\nSHA1: " + sha1));
+                    + "\nMD5: " + md5 + "\nSHA1: " + sha1 + "\nSHA-256: " + sha256));
             }
         }).start();
     }
@@ -1247,6 +1377,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        updateMiniBar();
         if (left != null && left.shown.isEmpty()) { refreshPane(left); updateHeader(); }
     }
 
